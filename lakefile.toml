@@ -1,0 +1,9 @@
+name = "miu"
+version = "0.1.0"
+defaultTargets = ["MIU", "Playground"]
+
+[[lean_lib]]
+name = "MIU"
+
+[[lean_lib]]
+name = "Playground"
