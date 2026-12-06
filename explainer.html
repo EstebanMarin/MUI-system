@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIU System Explained</title>
+<style>
+  :root {
+    --bg: #faf8f4; --fg: #1f1d1a; --muted: #6b665e; --card: #ffffff;
+    --border: #e4dfd6; --accent: #b4532a; --code-bg: #f2eee6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17161a; --fg: #ece8e1; --muted: #a39d93; --card: #201f24;
+      --border: #34323a; --accent: #e8875c; --code-bg: #2a2930;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17161a; --fg: #ece8e1; --muted: #a39d93; --card: #201f24;
+    --border: #34323a; --accent: #e8875c; --code-bg: #2a2930;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 Georgia, "Iowan Old Style", serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 16px 96px; }
+  h1 { font-size: 2.3rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 40px; font-style: italic; }
+  h2 {
+    font-size: 1.35rem; margin: 56px 0 8px; padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  h2 .n { color: var(--accent); font-family: ui-monospace, monospace; margin-right: 8px; }
+  p { margin: 8px 0 16px; }
+  code, pre { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 0.86em; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; line-height: 1.45;
+  }
+  pre code { background: none; padding: 0; }
+  .diagram {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 12px; margin: 16px 0 24px; overflow-x: auto; text-align: center;
+  }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: 0.95em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+  pre.mermaid { background: none; padding: 0; margin: 0; }
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 16px 0; }
+  .rule { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+  .rule b { color: var(--accent); font-family: ui-monospace, monospace; font-size: 0.85em; }
+  .rule div { font-family: ui-monospace, monospace; font-size: 1.05em; }
+  .spoiler { color: var(--muted); font-size: 0.9em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The MIU system, in Lean</h1>
+  <p class="sub">From Chapter I of <em>Gödel, Escher, Bach</em> to a proof that MU can't be reached.</p>
+
+  <p>Start with the axiom <code>MI</code>. Apply any of four rules, as often as you like. Can you produce <code>MU</code>?</p>
+
+  <div class="rules">
+    <div class="rule"><b>Rule I</b><div>xI → xIU</div></div>
+    <div class="rule"><b>Rule II</b><div>Mx → Mxx</div></div>
+    <div class="rule"><b>Rule III</b><div>xIIIy → xUy</div></div>
+    <div class="rule"><b>Rule IV</b><div>xUUy → xy</div></div>
+  </div>
+
+  <h2><span class="n">1</span>From the book to Lean</h2>
+  <p>Each idea in the book maps to one Lean feature. Choosing these is the real design work; the rest is translation.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TB
+  subgraph Book
+    direction LR
+    A4["axiom MI + theorems"]
+    A3["four rules"]
+    A2["strings like MIUUI"]
+    A1["letters M, I, U"]
+  end
+  subgraph Lean
+    direction LR
+    B1["inductive Letter<br/>3 constructors"]
+    B2["abbrev Str := List Letter"]
+    B3["inductive Step : Str → Str → Prop<br/>one constructor per rule"]
+    B4["inductive Derivable : Str → Prop<br/>mi + step"]
+  end
+  A1 --> B1
+  A2 --> B2
+  A3 --> B3
+  A4 --> B4
+  B1 -.-> B2 -.-> B3 -.-> B4
+  </pre></div>
+
+  <h2><span class="n">2</span>How a rule becomes Lean</h2>
+  <p>The book's <code>x</code> means "any string". In Lean it becomes a parameter, and "followed by" becomes <code>++</code>. A rule is a <em>relation</em> ("<code>s</code> can become <code>t</code>"), because rule III can apply at several places in one string.</p>
+  <table>
+    <tr><th>Book</th><th>Lean constructor</th></tr>
+    <tr><td><code>xI → xIU</code></td><td><code>rule1 (x) : Step (x ++ [I]) (x ++ [I, U])</code></td></tr>
+    <tr><td><code>Mx → Mxx</code></td><td><code>rule2 (x) : Step (M :: x) (M :: (x ++ x))</code></td></tr>
+    <tr><td><code>xIIIy → xUy</code></td><td><code>rule3 (x y) : Step (x ++ [I,I,I] ++ y) (x ++ [U] ++ y)</code></td></tr>
+    <tr><td><code>xUUy → xy</code></td><td><code>rule4 (x y) : Step (x ++ [U,U] ++ y) (x ++ y)</code></td></tr>
+  </table>
+  <p>Using a rule means choosing <code>x</code>. Lean then checks the strings line up:</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  S["[M, I]<br/>= [M] ++ [I]"] -- ".rule1 [M]<br/>(choose x = [M])" --> T["[M, I, U]<br/>= [M] ++ [I, U]"]
+  </pre></div>
+
+  <h2><span class="n">3</span>What Derivable means</h2>
+  <p>A theorem is <code>MI</code>, or anything one rule away from a theorem. That sentence has two parts, so the inductive type has two constructors.</p>
+  <pre><code>inductive Derivable : Str → Prop where
+  | mi : Derivable [M, I]
+  | step {s t} : Derivable s → Step s t → Derivable t</code></pre>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  AX(["Derivable [M, I]<br/>(.mi)"]) --> D1["Derivable s"]
+  D1 -- "Step s t" --> D2["Derivable t<br/>(.step)"]
+  D2 -. "repeat" .-> D1
+  </pre></div>
+
+  <h2><span class="n">4</span>Working inside the system</h2>
+  <p>Every string reachable from <code>MI</code> in up to 3 steps, plus the book's example path to <code>MUIU</code>. This is what <code>#eval showTheorems 3</code> computes. Edges are labelled by rule.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  MI(["MI"]) -- I --> MIU
+  MI -- II --> MII
+  MIU -- II --> MIUIU
+  MII -- I --> MIIU
+  MII -- II --> MIIII
+  MIIU -- II --> MIIUIIU
+  MIUIU -- II --> MIUIUIUIU
+  MIIII -- I --> MIIIIU
+  MIIII -- II --> MIIIIIIII
+  MIIII -- III --> MUI
+  MIIII -- III --> MIU
+  MIIIIU -- III --> MUIU
+  MIIIIU -- III --> MIUU
+  MU["MU ?"]
+  classDef goal stroke-dasharray: 5 5
+  class MU goal
+  classDef path stroke-width:3px
+  class MI,MII,MIIII,MIIIIU,MUIU path
+  </pre></div>
+  <p>The path drawn with thick borders, <code>MI → MII → MIIII → MIIIIU → MUIU</code> is the derivation in <code>MIU/Examples.lean</code>. No path ever reaches <code>MU</code>. Searching can't show that it never will.</p>
+
+  <h2><span class="n">5</span>Reasoning about the system</h2>
+  <p class="spoiler">Spoiler for the end of Chapter I.</p>
+  <p>Count the <code>I</code>s and look at the remainder when dividing by 3. Rules I and IV don't change the count. Rule III removes 3, which keeps the remainder. Rule II doubles the count, which swaps remainder 1 and 2. Nothing ever moves to remainder 0.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  AX(["axiom MI<br/>1 I"]) --> R1
+  R1["I count ≡ 1 (mod 3)<br/>rules I, III, IV stay here"]
+  R2["I count ≡ 2 (mod 3)<br/>rules I, III, IV stay here"]
+  R0["I count ≡ 0 (mod 3)<br/>MU lives here (0 I's)<br/>no arrow leads in"]
+  R1 -- "rule II (double)" --> R2
+  R2 -- "rule II (double)" --> R1
+  classDef unreachable stroke-dasharray: 5 5
+  class R0 unreachable
+  </pre></div>
+
+  <h2><span class="n">6</span>The proof's structure</h2>
+  <p>Each box is one definition or theorem in <code>MIU/Impossible.lean</code>.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  C["countI : Str → Nat<br/>(count the I's)"] --> CA["countI_append<br/>countI (s ++ t) = countI s + countI t"]
+  CA --> SP["Step.preserves<br/>cases on the rule, then omega"]
+  SP --> INV["Derivable.invariant<br/>induction on Derivable:<br/>countI s % 3 ≠ 0"]
+  INV --> MU["MU_not_derivable<br/>countI [M, U] % 3 = 0, contradiction"]
+  </pre></div>
+
+  <h2><span class="n">7</span>How the files fit together</h2>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  B["MIU/Basic.lean<br/>Letter, Str, Step, Derivable"]
+  B --> E["MIU/Examples.lean<br/>worked derivations"]
+  B --> X["MIU/Explore.lean<br/>next, showTheorems"]
+  B --> P["MIU/Impossible.lean<br/>MU is not derivable"]
+  E --> R["MIU.lean<br/>imports everything"]
+  X --> R
+  P --> R
+  R --> PG["Playground.lean<br/>your exercises"]
+  </pre></div>
+
+  <h2><span class="n">8</span>Decision procedures</h2>
+  <p>Hofstadter asks for a <em>decision procedure</em>: a test that, given any string, <strong>always stops after a finite amount of work</strong> and answers "theorem" or "not a theorem". Stopping every time is the whole point. A test that might run forever doesn't count.</p>
+
+  <h3>Generating theorems is not a decision procedure</h3>
+  <p>The obvious idea is to list theorems, shortest derivations first, until the string shows up. That's what <code>theoremsUpTo</code> in <code>MIU/Explore.lean</code> does. If the string is a theorem, it eventually appears and the search stops with "yes". If it isn't, the search never stops: at every step you only know "not found <em>yet</em>". Asking about <code>MU</code> this way runs forever.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  Q(["Is w a theorem?"]) --> N["n := 0"]
+  N --> G["list every theorem<br/>derivable in ≤ n steps"]
+  G --> F{"w in the list?"}
+  F -- yes --> Y(["stop: theorem"])
+  F -- "no, not yet" --> INC["n := n + 1"]
+  INC --> G
+  </pre></div>
+  <p>This only answers "yes", never "no". It is called a <em>semi-decision procedure</em>.</p>
+
+  <h3>The invariant gives one that stops</h3>
+  <p>Reasoning about the system (section 5) turns into a test you can always finish. Read the string once, left to right, and check three things:</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  Q(["string w"]) --> A{"starts with M?"}
+  A -- no --> NO(["not a theorem"])
+  A -- yes --> B{"any other M<br/>after the first?"}
+  B -- yes --> NO
+  B -- no --> C{"number of I's<br/>divisible by 3?"}
+  C -- yes --> NO
+  C -- no --> YES(["theorem"])
+  </pre></div>
+  <p>Each check is one pass over the string, so the test takes at most a few steps per letter. It always stops, including on <code>MU</code>: it starts with M and has no other M, but has 0 I's, so the answer is "not a theorem". In Lean (it lives in <code>MIU/Explore.lean</code>):</p>
+  <pre><code>def isTheorem (s : Str) : Bool :=
+  match s with
+  | M :: rest => !rest.contains M &amp;&amp; countI rest % 3 != 0
+  | _         => false
+
+#eval (Str.parse "MU").map isTheorem     -- some false
+#eval (Str.parse "MUI").map isTheorem    -- some true</code></pre>
+  <p>It's a plain function returning <code>Bool</code>, and Lean only accepts functions it can see will finish (here, recursion over a finite list). Contrast that with <code>Derivable</code>, a <code>Prop</code> you can prove things about but can't run.</p>
+
+  <h3>Why the test gives correct answers</h3>
+  <table>
+    <tr><th>Direction</th><th>Meaning</th><th>Status</th></tr>
+    <tr><td>"no" is right</td><td>Every theorem starts with M, has no other M, and has an I count not divisible by 3.</td><td>The I-count part is <code>Derivable.invariant</code> in this repo. The two M parts are exercises in <code>Playground.lean</code>.</td></tr>
+    <tr><td>"yes" is right</td><td>Every string passing the three checks really can be derived from MI.</td><td>Also true, but harder: you have to build a derivation for every such string. Not proved in this repo. Mathlib's Archive has a full proof in <code>Archive/MiuLanguage</code>.</td></tr>
+  </table>
+  <p>With both directions proved, <code>isTheorem</code> becomes a full decision procedure for the MIU system, and the MU puzzle is answered by running it once.</p>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: dark ? "dark" : "neutral",
+    flowchart: { htmlLabels: true, curve: "basis" },
+    themeVariables: { fontFamily: "ui-monospace, Menlo, monospace", fontSize: "15px" }
+  });
+</script>
+</main>
+</body>
+</html>

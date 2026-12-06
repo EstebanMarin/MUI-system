@@ -14,6 +14,10 @@ open MIU
 #eval (Str.parse "MIIII").map next   -- some [...]
 #eval Str.parse "MIXU"                -- none: X is not a letter of the system
 
+-- Decision procedure: always answers, even for MU
+#eval (Str.parse "MU").map isTheorem    -- some false
+#eval (Str.parse "MUI").map isTheorem   -- some true
+
 -- The answer to the puzzle (see MIU/Impossible.lean for the proof):
 #check MU_not_derivable
 

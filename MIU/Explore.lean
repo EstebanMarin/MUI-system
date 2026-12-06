@@ -1,4 +1,5 @@
 import MIU.Basic
+import MIU.Impossible  -- for countI
 
 /-!
 # Exploring the system by computation
@@ -45,5 +46,22 @@ def theoremsUpTo : Nat → List Str
 /-- Theorems from `MI` in ≤ `n` steps, shortest first, as readable strings. -/
 def showTheorems (n : Nat) : List String :=
   ((theoremsUpTo n).mergeSort (fun a b => a.length ≤ b.length)).map Str.show
+
+
+/-- A decision procedure for the MIU system: a test that always finishes.
+`s` passes when it starts with `M`, has no other `M`, and its number of `I`s is
+not divisible by 3.
+
+Unlike `theoremsUpTo`, which never stops when asked about a non-theorem such as
+`MU`, this reads the string once and always answers.
+
+* "false" is correct for the I-count part by `Derivable.invariant`
+  (the `M` parts are exercises in `Playground.lean`).
+* "true" is correct too (every passing string is derivable), but that half is
+  not proved in this repo; see Mathlib's `Archive/MiuLanguage`. -/
+def isTheorem (s : Str) : Bool :=
+  match s with
+  | M :: rest => !rest.contains M && countI rest % 3 != 0
+  | _         => false
 
 end MIU
