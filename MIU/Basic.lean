@@ -16,8 +16,10 @@ namespace MIU
 
 /-- The three symbols of the system. -/
 inductive Letter where
-  | M | I | U
-  deriving DecidableEq, Repr, Inhabited
+  | M
+  | I
+  | U
+deriving DecidableEq, Repr, Inhabited
 
 export Letter (M I U)
 
@@ -38,22 +40,27 @@ instance (priority := high) : Repr Str := ⟨fun s _ => Str.show s⟩
 /-- Parse `"MIU"` into `some [M, I, U]`. Any character other than M/I/U makes
 the whole parse fail with `none`, e.g. `Str.parse "MIXU" = none`. -/
 def Str.parse (s : String) : Option Str :=
-  s.toList.mapM fun
+  s.toList.mapM
+    fun
     | 'M' => some M
     | 'I' => some I
     | 'U' => some U
-    | _   => none
+    | _ => none
 
 /-- One application of one of the four rules turns `s` into `t`. -/
 inductive Step : Str → Str → Prop where
   /-- Rule I: `xI → xIU` -/
-  | rule1 (x : Str)   : Step (x ++ [I]) (x ++ [I, U])
+  | rule1 (x : Str) : Step (x ++ [I]) (x ++ [I, U])
   /-- Rule II: `Mx → Mxx` -/
-  | rule2 (x : Str)   : Step (M :: x) (M :: (x ++ x))
+  | rule2 (x : Str) : Step (M :: x) (M :: (x ++ x))
   /-- Rule III: `xIIIy → xUy` -/
   | rule3 (x y : Str) : Step (x ++ [I, I, I] ++ y) (x ++ [U] ++ y)
   /-- Rule IV: `xUUy → xy` -/
   | rule4 (x y : Str) : Step (x ++ [U, U] ++ y) (x ++ y)
+
+#check Step [M,I] [M, I, U]
+
+#check (Step.rule1 [M] : Step [M, I] [M, I, U])  -- a proof of it
 
 /-- The *theorems* of the MIU system: everything reachable from the axiom `MI`. -/
 inductive Derivable : Str → Prop where
