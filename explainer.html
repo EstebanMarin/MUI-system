@@ -148,7 +148,17 @@ flowchart TD
 
   <h2><span class="n">5</span>Reasoning about the system</h2>
   <p class="spoiler">Spoiler for the end of Chapter I.</p>
-  <p>Count the <code>I</code>s and look at the remainder when dividing by 3. Rules I and IV don't change the count. Rule III removes 3, which keeps the remainder. Rule II doubles the count, which swaps remainder 1 and 2. Nothing ever moves to remainder 0.</p>
+  <h3>The intuition: an I is always left over</h3>
+  <p><code>MU</code> has no <code>I</code>s, so every <code>I</code> must eventually go. The only rule that removes <code>I</code>s is rule III, and it removes exactly 3 at a time. So the count has to reach 3, 6, 9 or some other multiple of 3 before it can drop to 0. If it's 4, removing threes leaves 1 behind. If it's 5, it leaves 2. There's always an <code>I</code> pending.</p>
+
+  <h3>The missing piece: can doubling help?</h3>
+  <p>The count isn't fixed: rule II doubles it. So the real question is whether doubling could ever produce a multiple of 3. Watch only the remainder after dividing by 3:</p>
+  <table>
+    <tr><th>I count</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td><td>…</td></tr>
+    <tr><th>remainder</th><td>1</td><td>2</td><td>1</td><td>2</td><td>1</td><td>2</td><td>…</td></tr>
+  </table>
+  <p>Doubling takes remainder 1 to 2, and remainder 2 to 1 (since 4 = 3 + 1). It never gives 0, because 2 × (something not divisible by 3) is never divisible by 3. Removing 3 <code>I</code>s doesn't change the remainder either: 8 → 5 → 2 all have remainder 2. Rules I and IV don't touch the <code>I</code>s at all.</p>
+  <p>So you start at 1 <code>I</code> (remainder 1) and bounce between remainder 1 and 2 forever. You never reach a multiple of 3, so you can never clear the last <code>I</code>s.</p>
   <div class="diagram"><pre class="mermaid">
 flowchart LR
   AX(["axiom MI<br/>1 I"]) --> R1
@@ -160,6 +170,22 @@ flowchart LR
   classDef unreachable stroke-dasharray: 5 5
   class R0 unreachable
   </pre></div>
+
+  <h3>Two examples</h3>
+  <ul>
+    <li><code>MIIII</code> (4 <code>I</code>s): rule III gives <code>MUI</code>, with 1 <code>I</code> left.</li>
+    <li>Double it to 8 <code>I</code>s: remove threes twice and 2 <code>I</code>s are left.</li>
+  </ul>
+
+  <h3>How this matches the Lean proof</h3>
+  <table>
+    <tr><th>Idea</th><th>Lean</th></tr>
+    <tr><td>count the <code>I</code>s</td><td><code>countI</code></td></tr>
+    <tr><td>look at the remainder</td><td><code>countI s % 3 ≠ 0</code></td></tr>
+    <tr><td>no rule makes the remainder 0</td><td><code>Step.preserves</code></td></tr>
+    <tr><td>so it never happens, however many steps</td><td><code>Derivable.invariant</code>, by induction</td></tr>
+  </table>
+  <p>The argument only works because rule II <em>doubles</em>. If it tripled the count, or if a rule added a single <code>I</code>, you could reach a multiple of 3 and the argument would fail.</p>
 
   <h2><span class="n">6</span>The proof's structure</h2>
   <p>Each box is one definition or theorem in <code>MIU/Impossible.lean</code>.</p>
