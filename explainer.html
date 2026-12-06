@@ -109,17 +109,135 @@ flowchart LR
   S["[M, I]<br/>= [M] ++ [I]"] -- ".rule1 [M]<br/>(choose x = [M])" --> T["[M, I, U]<br/>= [M] ++ [I, U]"]
   </pre></div>
 
-  <h2><span class="n">3</span>What Derivable means</h2>
-  <p>A theorem is <code>MI</code>, or anything one rule away from a theorem. That sentence has two parts, so the inductive type has two constructors.</p>
+  <h2><span class="n">3</span>Step and Derivable, from the inside</h2>
+
+  <h3>An inductive type is a closed list of ways to build something</h3>
+  <p>Start with a type you already know. Natural numbers in Lean are defined like this:</p>
+  <pre><code>inductive Nat where
+  | zero : Nat
+  | succ (n : Nat) : Nat</code></pre>
+  <p>This says: there are exactly two ways to make a number. <code>zero</code> is one. If you already have a number <code>n</code>, then <code>succ n</code> is another. That's all. So <code>3</code> is literally <code>succ (succ (succ zero))</code>, a stack of three <code>succ</code>s on a <code>zero</code>.</p>
+  <p>Two facts follow, and they're the whole idea behind <code>Step</code> and <code>Derivable</code>:</p>
+  <ol>
+    <li><strong>Building:</strong> the constructors are the only ways to make a value.</li>
+    <li><strong>Taking apart:</strong> so if someone hands you a value, it <em>must</em> have been made by one of the constructors. You can ask "which one?" and handle each case. This is what <code>cases</code> and <code>induction</code> do.</li>
+  </ol>
+
+  <h3>Step: four stamps that make certificates</h3>
+  <p>A value of type <code>Step s t</code> is a <em>certificate</em> saying "<code>s</code> can become <code>t</code> in one move". Each constructor is a stamp that prints such a certificate, for one particular shape of strings:</p>
+  <pre><code>inductive Step : Str → Str → Prop where
+  | rule1 (x : Str)   : Step (x ++ [I]) (x ++ [I, U])
+  | rule2 (x : Str)   : Step (M :: x) (M :: (x ++ x))
+  | rule3 (x y : Str) : Step (x ++ [I, I, I] ++ y) (x ++ [U] ++ y)
+  | rule4 (x y : Str) : Step (x ++ [U, U] ++ y) (x ++ y)</code></pre>
+  <p>Read the part after the colon of each stamp as "what the certificate says". The arguments (<code>x</code>, <code>y</code>) are the blanks you fill in. Filling in the blanks decides exactly which two strings the certificate is about:</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  X["fill in x = [M]"] --> R1{{"stamp rule1"}}
+  R1 --> C["certificate:<br/>Step ([M] ++ [I]) ([M] ++ [I, U])<br/>= Step [M, I] [M, I, U]"]
+  </pre></div>
+  <p>Three consequences:</p>
+  <ul>
+    <li><strong>Nothing else makes certificates.</strong> There is no fifth stamp, so a true <code>Step s t</code> is always one of the four rules. You can't "just declare" <code>Step [M, U] [M]</code>.</li>
+    <li><strong>A false step has no certificate.</strong> <code>Step [M, U] [M]</code> is a perfectly good sentence, but no stamp produces it, so it can never be proved. That's what false means here.</li>
+    <li><strong>Nothing gets computed.</strong> The <code>++</code> only describes which pairs each stamp covers. Lean checks your filled-in blanks match the strings you claimed; it never "runs" a rule.</li>
+  </ul>
+  <p>The "taking apart" fact is what <code>Step.preserves</code> in <code>MIU/Impossible.lean</code> uses. Given any certificate <code>h : Step s t</code>, <code>cases h</code> splits the proof into four cases, one per stamp, and in each case Lean knows the exact shape of <code>s</code> and <code>t</code>:</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  H["h : Step s t<br/>(some certificate)"] --> Q{"which stamp made it?"}
+  Q -- rule1 --> A["s = x ++ [I]<br/>t = x ++ [I, U]"]
+  Q -- rule2 --> B["s = M :: x<br/>t = M :: (x ++ x)"]
+  Q -- rule3 --> C["s = x ++ [I,I,I] ++ y<br/>t = x ++ [U] ++ y"]
+  Q -- rule4 --> D["s = x ++ [U,U] ++ y<br/>t = x ++ y"]
+  </pre></div>
+
+  <h3>Derivable: a chain of certificates starting at MI</h3>
   <pre><code>inductive Derivable : Str → Prop where
   | mi : Derivable [M, I]
   | step {s t} : Derivable s → Step s t → Derivable t</code></pre>
+  <p>Compare it with <code>Nat</code>. It has the same shape:</p>
+  <table>
+    <tr><th>Nat</th><th>Derivable</th></tr>
+    <tr><td><code>zero</code>: a starting point</td><td><code>mi</code>: the starting point, the axiom <code>MI</code></td></tr>
+    <tr><td><code>succ n</code>: one more on top of <code>n</code></td><td><code>step h st</code>: one more move on top of <code>h</code>, with a certificate <code>st</code> saying which move</td></tr>
+  </table>
+  <p>So a proof that a string is a theorem is like a number, but each <code>succ</code> carries a label saying which rule was used. That labelled stack is exactly what Hofstadter calls a <em>derivation</em>. Here is the proof that <code>MUIU</code> is a theorem, written as one expression:</p>
+  <pre><code>.step (.step (.step (.step .mi
+          (.rule2 [I]))            -- MI    → MII
+        (.rule2 [I, I]))           -- MII   → MIIII
+      (.rule1 [M, I, I, I]))       -- MIIII → MIIIIU
+    (.rule3 [M] [I, U])            -- MIIIIU → MUIU</code></pre>
+  <p>Read it from the inside out: start at <code>.mi</code>, and each <code>.step</code> wraps the previous proof with one more certificate. The proof <em>is</em> the derivation:</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  A(["mi<br/>Derivable MI"]) -- "rule2 [I]" --> B["step<br/>Derivable MII"]
+  B -- "rule2 [I, I]" --> C["step<br/>Derivable MIIII"]
+  C -- "rule1 [M, I, I, I]" --> D["step<br/>Derivable MIIIIU"]
+  D -- "rule3 [M] [I, U]" --> E["step<br/>Derivable MUIU"]
+  </pre></div>
+  <p>The <code>{s t}</code> in curly braces are filled in by Lean: it reads <code>s</code> from the inner proof and <code>t</code> from the certificate, and checks they connect. If the certificate starts from a different string than the inner proof ends at, Lean rejects it.</p>
+
+  <h3>How does <code>.step</code> know it means <code>Derivable.step</code>?</h3>
+  <p>A name with a leading dot means "look this up in the namespace of the type expected here". Lean decides from the <strong>type it expects at that position</strong>, not from the name itself.</p>
+  <pre><code>example : Derivable [M, I, I] := .step .mi (.rule2 [I])</code></pre>
+  <ol>
+    <li>The declared result type is <code>Derivable [M, I, I]</code>. Its name is <code>Derivable</code>, so <code>.step</code> means <code>Derivable.step</code>.</li>
+    <li><code>Derivable.step</code> has type <code>Derivable s → Step s t → Derivable t</code>.
+      <ul>
+        <li>Its first argument is expected to be a <code>Derivable …</code>, so <code>.mi</code> means <code>Derivable.mi</code>.</li>
+        <li>Its second argument is expected to be a <code>Step …</code>, so <code>.rule2</code> means <code>Step.rule2</code>.</li>
+      </ul>
+    </li>
+  </ol>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  G["expected: Derivable [M, I, I]"] --> S[".step → Derivable.step<br/>: Derivable s → Step s t → Derivable t"]
+  S -- "1st argument expects Derivable" --> MI[".mi → Derivable.mi"]
+  S -- "2nd argument expects Step" --> R2[".rule2 → Step.rule2"]
+  </pre></div>
+  <p>Each dotted name is looked up in the namespace of the type expected at that spot, so <code>.rule2</code> can't accidentally mean something from <code>Derivable</code>. Without an expected type, Lean can't resolve it:</p>
+  <pre><code>#check .mi
+-- error: Invalid dotted identifier notation:
+--   The expected type of `.mi` could not be determined
+#check (.mi : Derivable [M, I])   -- ✓ the annotation tells Lean</code></pre>
+
+  <h3>Is the dot the best syntax?</h3>
+  <p>Yes. It's normal, idiomatic Lean 4; Mathlib and the standard library use it all the time, mainly for constructors when the type is obvious from context. These four mean exactly the same thing:</p>
+  <pre><code>-- 1. Fully qualified: most explicit, nothing inferred
+example : Derivable [M, I, I] := Derivable.step Derivable.mi (Step.rule2 [I])
+
+-- 2. Open the namespaces, then use bare names
+open Derivable Step in
+example : Derivable [M, I, I] := step mi (rule2 [I])
+
+-- 3. Dot shorthand: short, uses the expected type
+example : Derivable [M, I, I] := .step .mi (.rule2 [I])
+
+-- 4. Tactics: work backwards, and see the goal at each step
+example : Derivable [M, I, I] := by
+  apply Derivable.step _ (Step.rule2 [I])
+  exact .mi</code></pre>
+  <table>
+    <tr><th>Style</th><th>Use it when</th></tr>
+    <tr><td>3. dot shorthand</td><td>the type is clear from context; the usual choice for constructors</td></tr>
+    <tr><td>1. fully qualified</td><td>you're learning, or the type isn't obvious to a reader; nothing is hidden</td></tr>
+    <tr><td>2. <code>open</code></td><td>a small file; bare names like <code>step</code> or <code>mi</code> can clash with other names</td></tr>
+    <tr><td>4. tactics</td><td>longer proofs, where watching the goal (<code>C-c C-i</code>) helps more than a short term</td></tr>
+  </table>
+  <p>While learning: write version 1 first, then shorten it to version 3. That way you know exactly what each dot expands to.</p>
+
+  <h3>Why "inductive" gives you induction</h3>
+  <p>Because <code>mi</code> and <code>step</code> are the <em>only</em> ways to build a <code>Derivable</code> proof, every theorem's proof is a finite chain starting at <code>mi</code>. So to show that every theorem has some property P, it's enough to check two things, like knocking over dominoes:</p>
   <div class="diagram"><pre class="mermaid">
 flowchart LR
-  AX(["Derivable [M, I]<br/>(.mi)"]) --> D1["Derivable s"]
-  D1 -- "Step s t" --> D2["Derivable t<br/>(.step)"]
-  D2 -. "repeat" .-> D1
+  B["base case<br/>P holds for MI"] --> S["step case<br/>if P holds for s, and Step s t,<br/>then P holds for t"]
+  S --> ALL(["P holds for<br/>every theorem"])
   </pre></div>
+  <p>That's exactly the proof of the MU puzzle in section 5, with P = "the number of <code>I</code>s is not a multiple of 3". The base case is <code>MI</code> having 1 <code>I</code>. The step case is <code>Step.preserves</code>, which takes the certificate apart into the four cases above. Lean's <code>induction h</code> is the dominoes.</p>
+
+  <h3>Why Prop, not a data type?</h3>
+  <p>Both types end in <code>Prop</code>, so their values are proofs, not data. Lean only cares <em>whether</em> a proof exists, not which one: two different derivations of <code>MII</code> count as the same fact. That's the right fit, because the book asks "is this string a theorem?", not "list me all the derivations".</p>
 
   <h2><span class="n">4</span>Working inside the system</h2>
   <p>Every string reachable from <code>MI</code> in up to 3 steps, plus the book's example path to <code>MUIU</code>. This is what <code>#eval showTheorems 3</code> computes. Edges are labelled by rule.</p>
