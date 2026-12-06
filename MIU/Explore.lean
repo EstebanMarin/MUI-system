@@ -17,14 +17,16 @@ def rule1? (s : Str) : List Str :=
 /-- All the ways rule II applies to `s`. -/
 def rule2? : Str → List Str
   | M :: x => [M :: (x ++ x)]
-  | _      => []
+  | _ => []
 
 /-- Replace a `pat` occurring at each position `i` of `s` with `rep`. -/
 def replaceAt (pat rep : Str) (s : Str) : List Str :=
-  (List.range s.length).filterMap fun i =>
-    if (s.drop i).take pat.length = pat
-    then some (s.take i ++ rep ++ s.drop (i + pat.length))
-    else none
+  (List.range s.length).filterMap
+    fun i =>
+      if (s.drop i).take pat.length = pat then
+        some (s.take i ++ rep ++ s.drop (i + pat.length))
+      else
+        none
 
 /-- All the ways rule III applies to `s`. -/
 def rule3? (s : Str) : List Str := replaceAt [I, I, I] [U] s
@@ -38,15 +40,14 @@ def next (s : Str) : List Str :=
 
 /-- All theorems producible in at most `n` steps (breadth-first). -/
 def theoremsUpTo : Nat → List Str
-  | 0     => [[M, I]]
+  | 0 => [[M, I]]
   | n + 1 =>
-    let prev := theoremsUpTo n
-    (prev ++ prev.flatMap next).eraseDups
+      let prev := theoremsUpTo n
+      (prev ++ prev.flatMap next).eraseDups
 
 /-- Theorems from `MI` in ≤ `n` steps, shortest first, as readable strings. -/
 def showTheorems (n : Nat) : List String :=
   ((theoremsUpTo n).mergeSort (fun a b => a.length ≤ b.length)).map Str.show
-
 
 /-- A decision procedure for the MIU system: a test that always finishes.
 `s` passes when it starts with `M`, has no other `M`, and its number of `I`s is
@@ -62,6 +63,6 @@ Unlike `theoremsUpTo`, which never stops when asked about a non-theorem such as
 def isTheorem (s : Str) : Bool :=
   match s with
   | M :: rest => !rest.contains M && countI rest % 3 != 0
-  | _         => false
+  | _ => false
 
 end MIU

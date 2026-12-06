@@ -18,24 +18,25 @@ namespace MIU
 
 /-- Number of `I`s in a string. -/
 def countI : Str → Nat
-  | []      => 0
-  | I :: s  => countI s + 1
-  | M :: s  => countI s
-  | U :: s  => countI s
+  | [] => 0
+  | I :: s => countI s + 1
+  | M :: s => countI s
+  | U :: s => countI s
 
 @[simp] theorem countI_nil : countI [] = 0 := rfl
 @[simp] theorem countI_cons_M (s : Str) : countI (M :: s) = countI s := rfl
 @[simp] theorem countI_cons_I (s : Str) : countI (I :: s) = countI s + 1 := rfl
 @[simp] theorem countI_cons_U (s : Str) : countI (U :: s) = countI s := rfl
 
-@[simp] theorem countI_append (s t : Str) : countI (s ++ t) = countI s + countI t := by
+@[simp]
+theorem countI_append (s t : Str) : countI (s ++ t) = countI s + countI t := by
   induction s with
   | nil => simp
   | cons a s ih => cases a <;> simp [ih] <;> omega
 
 /-- Each rule preserves "number of `I`s is not a multiple of 3". -/
-theorem Step.preserves {s t : Str} (h : Step s t) (hs : countI s % 3 ≠ 0) :
-    countI t % 3 ≠ 0 := by
+theorem Step.preserves {s t : Str} (h : Step s t) (hs : countI s % 3 ≠ 0)
+    : countI t % 3 ≠ 0 := by
   cases h <;> simp at hs ⊢ <;> omega
 
 /-- **The invariant**: every theorem has a number of `I`s not divisible by 3. -/

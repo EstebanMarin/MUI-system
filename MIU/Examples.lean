@@ -24,10 +24,10 @@ theorem derive_MIU : Derivable [M, I, U] :=
 /-- Hofstadter's sample derivation from the book:
 `MI → MII → MIIII → MIIIIU → MUIU` -/
 theorem derive_MUIU : Derivable [M, U, I, U] :=
-  have h1 : Derivable [M, I, I]             := .step .mi (.rule2 [I])
-  have h2 : Derivable [M, I, I, I, I]       := .step h1  (.rule2 [I, I])
-  have h3 : Derivable [M, I, I, I, I, U]    := .step h2  (.rule1 [M, I, I, I])
-  have h4 : Derivable [M, U, I, U]          := .step h3  (.rule3 [M] [I, U])
+  have h1 : Derivable [M, I, I] := .step .mi (.rule2 [I])
+  have h2 : Derivable [M, I, I, I, I] := .step h1 (.rule2 [I, I])
+  have h3 : Derivable [M, I, I, I, I, U] := .step h2 (.rule1 [M, I, I, I])
+  have h4 : Derivable [M, U, I, U] := .step h3 (.rule3 [M] [I, U])
   h4
 
 /-- Same thing in tactic mode, working *backwards* from the goal. -/
@@ -41,12 +41,12 @@ example : Derivable [M, U, I, U] := by
 /-- A long detour that uses rules II, III and IV:
 `MI → MII → MIIII → MIIIIIIII → MUIIIII → MUUII → MII`. -/
 theorem derive_MII_via_UU : Derivable [M, I, I] :=
-  have h1 : Derivable [M, I, I]                         := .step .mi (.rule2 [I])
-  have h2 : Derivable [M, I, I, I, I]                   := .step h1 (.rule2 [I, I])
-  have h3 : Derivable [M, I, I, I, I, I, I, I, I]       := .step h2 (.rule2 [I, I, I, I])
-  have h4 : Derivable [M, U, I, I, I, I, I]             := .step h3 (.rule3 [M] [I, I, I, I, I])
-  have h5 : Derivable [M, U, U, I, I]                   := .step h4 (.rule3 [M, U] [I, I])
-  have h6 : Derivable [M, I, I]                         := .step h5 (.rule4 [M] [I, I])
+  have h1 : Derivable [M, I, I] := .step .mi (.rule2 [I])
+  have h2 : Derivable [M, I, I, I, I] := .step h1 (.rule2 [I, I])
+  have h3 : Derivable [M, I, I, I, I, I, I, I, I] := .step h2 (.rule2 [I, I, I, I])
+  have h4 : Derivable [M, U, I, I, I, I, I] := .step h3 (.rule3 [M] [I, I, I, I, I])
+  have h5 : Derivable [M, U, U, I, I] := .step h4 (.rule3 [M, U] [I, I])
+  have h6 : Derivable [M, I, I] := .step h5 (.rule4 [M] [I, I])
   h6
 
 end MIU
