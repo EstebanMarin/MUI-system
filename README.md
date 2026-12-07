@@ -19,6 +19,8 @@ Can you derive `MU`?
 | `MIU/Explore.lean` | `next`, `showTheorems`: generate theorems by computation; `isTheorem`: a decision procedure |
 | `MIU/Impossible.lean` | **Spoiler:** proof that `MU` is not derivable |
 | `Playground.lean` | Scratch area and exercises |
+| `PQ/Basic.lean` | The pq-system (GEB ch. II), same recipe; exercise: prove it is addition |
+| `explainer.html`, `recipe.html` | Diagram explainers: the MIU system, and the general recipe |
 
 ## Build
 
@@ -106,3 +108,4 @@ If it compiles, the definitions match the book.
    induction on `Derivable`, contradiction for `MU` (see `MIU/Impossible.lean`).
 
 Diagrams of all this: open `explainer.html` in a browser.
+The general recipe (for MIU, the pq-system, or any formal system): open `recipe.html`.

@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formal Systems Recipe</title>
+<style>
+  :root {
+    --bg: #faf8f4; --fg: #1f1d1a; --muted: #6b665e; --card: #ffffff;
+    --border: #e4dfd6; --accent: #b4532a; --code-bg: #f2eee6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17161a; --fg: #ece8e1; --muted: #a39d93; --card: #201f24;
+      --border: #34323a; --accent: #e8875c; --code-bg: #2a2930;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17161a; --fg: #ece8e1; --muted: #a39d93; --card: #201f24;
+    --border: #34323a; --accent: #e8875c; --code-bg: #2a2930;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 17px/1.6 Georgia, "Iowan Old Style", serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 16px 96px; }
+  h1 { font-size: 2.3rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 40px; font-style: italic; }
+  h2 {
+    font-size: 1.35rem; margin: 56px 0 8px; padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  h2 .n { color: var(--accent); font-family: ui-monospace, monospace; margin-right: 8px; }
+  h3 { font-size: 1.08rem; margin: 28px 0 6px; }
+  p { margin: 8px 0 16px; }
+  code, pre { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 0.86em; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre {
+    background: var(--code-bg); padding: 14px 16px; border-radius: 8px;
+    overflow-x: auto; line-height: 1.45;
+  }
+  pre code { background: none; padding: 0; }
+  .diagram {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px 12px; margin: 16px 0 24px; overflow-x: auto; text-align: center;
+  }
+  pre.mermaid { background: none; padding: 0; margin: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: 0.95em; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: normal; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.05em; }
+  .layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 16px 0; }
+  .layer { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .layer b { color: var(--accent); font-family: ui-monospace, monospace; font-size: 0.85em; display: block; }
+  .layer span { font-size: 0.95em; }
+  .note {
+    border-left: 3px solid var(--accent); background: var(--card);
+    padding: 10px 14px; margin: 16px 0; border-radius: 0 8px 8px 0; font-size: 0.95em;
+  }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A recipe for formal systems in Lean</h1>
+  <p class="sub">The four layers behind the MIU code, and how to reuse them for any system of symbols and rules.</p>
+
+  <p>Every formal system in <em>Gödel, Escher, Bach</em> (MIU, pq, the later logics) has the same parts: some symbols, a few rules, some starting strings, and questions about what can be reached. Lean encodes all of them with the same four layers, written in the same order.</p>
+
+  <div class="layers">
+    <div class="layer"><b>1 · Syntax</b><span>What are the objects?</span></div>
+    <div class="layer"><b>2 · One move</b><span>What may change into what, in one step?</span></div>
+    <div class="layer"><b>3 · Theorems</b><span>What is reachable from the axioms?</span></div>
+    <div class="layer"><b>4 · Reasoning about it</b><span>What is true of <em>every</em> theorem?</span></div>
+  </div>
+
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  subgraph IN ["inside the system: translate the book"]
+    direction LR
+    L1["1. Syntax<br/>inductive Symbol<br/>abbrev Str"] --> L2["2. One move<br/>inductive Step :<br/>Str → Str → Prop"]
+    L2 --> L3["3. Theorems<br/>inductive Derivable :<br/>Str → Prop"]
+  end
+  subgraph OUT ["outside the system: think"]
+    L4["4. Reasoning<br/>theorem about Derivable<br/>by induction"]
+  end
+  L3 --> L4
+  </pre></div>
+
+  <p>Layers 1–3 are translation: you copy the book's definitions into Lean without being clever. Layer 4 is where the thinking happens. That split is Hofstadter's distinction between working <em>inside</em> a system and reasoning <em>about</em> it.</p>
+
+  <h2><span class="n">1</span>Syntax: what are the objects?</h2>
+  <p><strong>Ask:</strong> what symbols does the book use, and what do strings look like?</p>
+  <table>
+    <tr><th>The book says</th><th>Write in Lean</th></tr>
+    <tr><td>a fixed, finite set of symbols</td><td>an <code>inductive</code> with one constructor per symbol</td></tr>
+    <tr><td>strings of those symbols</td><td><code>abbrev Str := List Symbol</code></td></tr>
+    <tr><td>"x stands for any string of hyphens"</td><td>a helper, e.g. <code>def hy (n : Nat) := List.replicate n H</code></td></tr>
+  </table>
+  <pre><code>inductive Letter where
+  | M | I | U
+  deriving DecidableEq, Repr
+
+abbrev Str := List Letter</code></pre>
+  <p>Using your own three-constructor type (not Lean's <code>String</code>) means a bad character can't even be written. The type does the checking for you.</p>
+
+  <h2><span class="n">2</span>One move: the rules</h2>
+  <p><strong>Ask:</strong> for each rule, what does the string look like <em>before</em>, and <em>after</em>?</p>
+  <ol>
+    <li>Write the rule as <code>before → after</code>, exactly as the book does: <code>xI → xIU</code>.</li>
+    <li>Every variable in the rule (<code>x</code>, <code>y</code>) becomes a parameter of the constructor.</li>
+    <li>"followed by" becomes <code>++</code>; "one symbol in front" becomes <code>::</code>.</li>
+    <li>The constructor's type is <code>Step before after</code>.</li>
+  </ol>
+  <pre><code>inductive Step : Str → Str → Prop where
+  | rule1 (x : Str)   : Step (x ++ [I]) (x ++ [I, U])               -- xI → xIU
+  | rule2 (x : Str)   : Step (M :: x) (M :: (x ++ x))               -- Mx → Mxx
+  | rule3 (x y : Str) : Step (x ++ [I, I, I] ++ y) (x ++ [U] ++ y)  -- xIIIy → xUy
+  | rule4 (x y : Str) : Step (x ++ [U, U] ++ y) (x ++ y)            -- xUUy → xy</code></pre>
+  <div class="note"><strong>Why a relation, not a function?</strong> A rule is a <em>permission</em> ("you may turn s into t"), not a calculation. One string can have several next strings, or none. A function must return exactly one answer, so the right shape is <code>Str → Str → Prop</code>: "give me two strings, I give you the sentence <em>s can become t</em>".</div>
+  <p>Test each rule as soon as you write it:</p>
+  <pre><code>example : Step [M, I] [M, I, U] := .rule1 [M]</code></pre>
+
+  <h2><span class="n">3</span>Theorems: what is reachable</h2>
+  <p><strong>Ask:</strong> what are the axioms? This layer is almost always the same two constructors, so you can copy it from system to system:</p>
+  <pre><code>inductive Derivable : Str → Prop where
+  | mi : Derivable [M, I]                               -- the axioms are theorems
+  | step {s t} : Derivable s → Step s t → Derivable t   -- a theorem + one move is a theorem</code></pre>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  A(["axiom"]) --> B["theorem"]
+  B -- "one Step" --> C["theorem"]
+  C -- "one Step" --> D["theorem"]
+  D -. "…" .-> E["…"]
+  </pre></div>
+  <p>Check it against an example from the book. If the book's derivation compiles, layers 1–3 are right:</p>
+  <pre><code>example : Derivable [M, U, I, U] :=
+  .step (.step (.step (.step .mi
+          (.rule2 [I]))
+        (.rule2 [I, I]))
+      (.rule1 [M, I, I, I]))
+    (.rule3 [M] [I, U])</code></pre>
+
+  <h3>Variations</h3>
+  <table>
+    <tr><th>The book has</th><th>Change in layer 3</th></tr>
+    <tr><td>one axiom (MIU)</td><td>one constructor with no arguments: <code>| mi : Derivable [M, I]</code></td></tr>
+    <tr><td>a few axioms</td><td>one constructor per axiom</td></tr>
+    <tr><td>an axiom <em>schema</em>, infinitely many (pq-system)</td><td>one constructor with a parameter: <code>| ax (n : Nat) : Derivable (…n…)</code></td></tr>
+  </table>
+
+  <h3>The general name: reachability</h3>
+  <p>"Everything you can reach from a start by repeating a move" is so common it has a general definition, written once for any relation <code>r</code>. It's called the <em>reflexive-transitive closure</em>:</p>
+  <pre><code>inductive Star (r : α → α → Prop) : α → α → Prop where
+  | refl a : Star r a a                          -- zero moves
+  | tail : Star r a b → r b c → Star r a c       -- one more move
+
+example : Star Step [M, I] [M, I, I] := .tail (.refl _) (.rule2 [I])</code></pre>
+  <p>Mathlib calls it <code>Relation.ReflTransGen</code>. <code>Derivable t</code> says the same thing as <code>Star Step [M, I] t</code>. Writing <code>Derivable</code> by hand is clearer while learning; using <code>Star</code> lets you reuse library lemmas later.</p>
+
+  <h2><span class="n">4</span>Reasoning about the system</h2>
+  <p>Now you leave the system and ask questions about it. The usual shape is an <strong>invariant</strong>: a property every theorem has. The method is always the same:</p>
+  <ol>
+    <li><strong>Experiment.</strong> Write a computable version of the rules (<code>next : Str → List Str</code>) and <code>#eval</code> a list of theorems.</li>
+    <li><strong>Guess.</strong> Look for something all of them share (MIU: the number of <code>I</code>s is never a multiple of 3).</li>
+    <li><strong>Prove it holds for the axioms.</strong></li>
+    <li><strong>Prove every rule preserves it:</strong> <code>cases</code> on the <code>Step</code>, one goal per rule.</li>
+    <li><strong>Glue with induction</strong> on <code>Derivable</code>.</li>
+  </ol>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  P["property P on strings"] --> B["base: P holds for each axiom"]
+  P --> S["step: P s and Step s t ⟹ P t<br/>(cases on Step: one goal per rule)"]
+  B --> I["induction on Derivable"]
+  S --> I
+  I --> ALL(["every theorem has P"])
+  ALL --> USE["so a string without P<br/>is not a theorem"]
+  </pre></div>
+  <pre><code>theorem Step.preserves (h : Step s t) (hs : countI s % 3 ≠ 0) : countI t % 3 ≠ 0 := by
+  cases h <;> simp at hs ⊢ <;> omega                -- one case per rule
+
+theorem Derivable.invariant (h : Derivable s) : countI s % 3 ≠ 0 := by
+  induction h with
+  | mi => decide                                     -- base case
+  | step _ st ih => exact st.preserves ih            -- step case
+
+theorem MU_not_derivable : ¬ Derivable [M, U] :=
+  fun h => h.invariant rfl</code></pre>
+
+  <h2><span class="n">5</span>The same recipe, other systems</h2>
+  <table>
+    <tr><th>System</th><th>1. Objects</th><th>2. One move</th><th>3. Reachable</th></tr>
+    <tr><td>MIU</td><td>strings of M, I, U</td><td>a rule</td><td>theorems</td></tr>
+    <tr><td>pq-system (GEB ch. II)</td><td>strings of p, q, -</td><td>a rule</td><td>theorems</td></tr>
+    <tr><td>Propositional logic</td><td>formulas</td><td>an inference rule</td><td>provable formulas</td></tr>
+    <tr><td>Lambda calculus, programs</td><td>terms</td><td>one evaluation step</td><td>what a term evaluates to</td></tr>
+    <tr><td>Board games</td><td>positions</td><td>a legal move</td><td>positions you can get to</td></tr>
+  </table>
+
+  <h2><span class="n">6</span>Worked example: the pq-system</h2>
+  <p>From Chapter II of GEB. Symbols <code>p</code>, <code>q</code> and the hyphen <code>-</code>.</p>
+  <ul>
+    <li><strong>Axiom schema:</strong> <code>xp-qx-</code> is an axiom whenever <code>x</code> is a string of hyphens.</li>
+    <li><strong>Rule:</strong> if <code>xpyqz</code> is a theorem, so is <code>xpy-qz-</code> (<code>x</code>, <code>y</code>, <code>z</code> strings of hyphens).</li>
+  </ul>
+  <pre><code>namespace PQ
+
+-- 1. Syntax
+inductive Sym where
+  | P | Q | H                                    -- p, q, hyphen
+  deriving DecidableEq, Repr
+open Sym
+
+abbrev Str := List Sym
+def hy (n : Nat) : Str := List.replicate n H   -- n hyphens
+
+-- 2. One move: xpyqz → xpy-qz-
+inductive Step : Str → Str → Prop where
+  | rule (x y z : Nat) :
+      Step (hy x ++ [P] ++ hy y ++ [Q] ++ hy z)
+           (hy x ++ [P] ++ hy y ++ [H, Q] ++ hy z ++ [H])
+
+-- 3. Theorems: an axiom schema, one axiom per n
+inductive Derivable : Str → Prop where
+  | ax (n : Nat) : Derivable (hy n ++ [P, H, Q] ++ hy n ++ [H])
+  | step {s t} : Derivable s → Step s t → Derivable t
+
+-- check: --p-q--- is an axiom (n = 2)
+example : Derivable (hy 2 ++ [P, H, Q] ++ hy 2 ++ [H]) := .ax 2
+
+end PQ</code></pre>
+  <p>Layer 4 is Hofstadter's point that the pq-system "is" addition: <code>--p-q---</code> reads as 2 + 1 = 3. The invariant to prove:</p>
+  <pre><code>-- every theorem has the shape  x hyphens, p, y hyphens, q, z hyphens  with x + y = z
+theorem Derivable.adds (h : Derivable s) :
+    ∃ x y z, s = hy x ++ [P] ++ hy y ++ [Q] ++ hy z ∧ x + y = z := by
+  sorry</code></pre>
+  <p>Same five steps as MIU. The axiom <code>hy n ++ [P, H, Q] ++ hy n ++ [H]</code> has shape <code>x = n, y = 1, z = n + 1</code>. The rule turns <code>x, y, z</code> into <code>x, y + 1, z + 1</code>, which keeps <code>x + y = z</code>. You'll need small lemmas like <code>hy (n + 1) = hy n ++ [H]</code> to rewrite the strings.</p>
+
+  <h2><span class="n">7</span>Template for a new file</h2>
+  <p>Copy this into a new <code>.lean</code> file and fill in the blanks, layer by layer.</p>
+  <pre><code>namespace MySystem
+
+/-! ## 1. Syntax -/
+inductive Sym where
+  | A | B                       -- one constructor per symbol in the book
+  deriving DecidableEq, Repr
+open Sym
+
+abbrev Str := List Sym
+
+/-! ## 2. One move -/
+inductive Step : Str → Str → Prop where
+  -- one constructor per rule; the book's variables become parameters
+  | rule1 (x : Str) : Step (x ++ [A]) (x ++ [A, B])
+
+example : Step [A] [A, B] := .rule1 []      -- test every rule right away
+
+/-! ## 3. Theorems -/
+inductive Derivable : Str → Prop where
+  | ax : Derivable [A]                        -- one per axiom (or a parameter for a schema)
+  | step {s t} : Derivable s → Step s t → Derivable t
+
+example : Derivable [A, B] := .step .ax (.rule1 [])   -- a derivation from the book
+
+/-! ## 4. Reasoning about it -/
+-- def measure : Str → Nat := ...                       -- what you count
+-- theorem Step.preserves (h : Step s t) : P s → P t   -- cases h
+-- theorem Derivable.invariant (h : Derivable s) : P s  -- induction h
+
+end MySystem</code></pre>
+
+  <h2><span class="n">8</span>Pitfalls</h2>
+  <table>
+    <tr><th>Symptom</th><th>Cause and fix</th></tr>
+    <tr><td>Wanting <code>Step : Str → Str</code></td><td>Rules aren't functions. Use a relation (<code>Prop</code>), and write a separate <code>next : Str → List Str</code> for <code>#eval</code>.</td></tr>
+    <tr><td><code>Invalid dotted identifier notation</code></td><td><code>.mi</code> or <code>.rule1</code> with no expected type. Add a type annotation or write the full name (<code>Derivable.mi</code>).</td></tr>
+    <tr><td><code>Dependent elimination failed</code> on <code>cases</code></td><td><code>cases</code> on a <code>Step</code> between <em>concrete</em> strings (like <code>Step [M, U] [M]</code>) can't match patterns built with <code>++</code>. Prove things about general <code>s t</code> (as in <code>Step.preserves</code>), or use an invariant.</td></tr>
+    <tr><td>Layer 4 is a fight with <code>++</code></td><td>Choose the representation to suit the proof. For the pq-system, a string could also be represented by its three hyphen counts <code>(x, y, z)</code>; then the invariant is just arithmetic for <code>omega</code>.</td></tr>
+    <tr><td><code>#eval</code> on <code>Derivable</code> fails</td><td>A <code>Prop</code> isn't computed. Searching is only a semi-decision procedure; for a test that always stops, use the invariant (MIU's <code>isTheorem</code>).</td></tr>
+  </table>
+</main>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.esm.min.mjs";
+  const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: dark ? "dark" : "neutral",
+    flowchart: { htmlLabels: true, curve: "basis" },
+    themeVariables: { fontFamily: "ui-monospace, Menlo, monospace", fontSize: "15px" }
+  });
+</script>
+</body>
+</html>
