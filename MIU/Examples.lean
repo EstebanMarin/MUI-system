@@ -12,7 +12,6 @@ namespace MIU
 /-- `MI → MII` by rule II with `x = I`. -/
 theorem derive_MII : Derivable [M, I, I] :=
   .step .mi (.rule2 [I])
-  --.step .mi (.rule2 [I])
 
 /-- `MII → MIIII` by rule II with `x = II`. -/
 theorem derive_MIIII : Derivable [M, I, I, I, I] :=
