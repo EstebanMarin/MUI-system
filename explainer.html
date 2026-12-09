@@ -320,12 +320,11 @@ flowchart TD
 flowchart TD
   B["MIU/Basic.lean<br/>Letter, Str, Step, Derivable"]
   B --> E["MIU/Examples.lean<br/>worked derivations"]
-  B --> X["MIU/Explore.lean<br/>next, showTheorems"]
+  B --> X["MIU/Explore.lean<br/>next, isTheorem<br/>+ playground: exercises"]
   B --> P["MIU/Impossible.lean<br/>MU is not derivable"]
   E --> R["MIU.lean<br/>imports everything"]
   X --> R
   P --> R
-  R --> PG["Playground.lean<br/>your exercises"]
   </pre></div>
 
   <h2><span class="n">8</span>Decision procedures</h2>
@@ -369,7 +368,7 @@ flowchart TD
   <h3>Why the test gives correct answers</h3>
   <table>
     <tr><th>Direction</th><th>Meaning</th><th>Status</th></tr>
-    <tr><td>"no" is right</td><td>Every theorem starts with M, has no other M, and has an I count not divisible by 3.</td><td>The I-count part is <code>Derivable.invariant</code> in this repo. The two M parts are exercises in <code>Playground.lean</code>.</td></tr>
+    <tr><td>"no" is right</td><td>Every theorem starts with M, has no other M, and has an I count not divisible by 3.</td><td>The I-count part is <code>Derivable.invariant</code> in this repo. The two M parts are exercises in the playground in <code>MIU/Explore.lean</code>.</td></tr>
     <tr><td>"yes" is right</td><td>Every string passing the three checks really can be derived from MI.</td><td>Also true, but harder: you have to build a derivation for every such string. Not proved in this repo. Mathlib's Archive has a full proof in <code>Archive/MiuLanguage</code>.</td></tr>
   </table>
   <p>With both directions proved, <code>isTheorem</code> becomes a full decision procedure for the MIU system, and the MU puzzle is answered by running it once.</p>
