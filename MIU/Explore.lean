@@ -19,6 +19,8 @@ def rule2? : Str → List Str
   | M :: x => [M :: (x ++ x)]
   | _ => []
 
+#eval rule2? [M,I,I,I,I,I]
+
 /-- Replace a `pat` occurring at each position `i` of `s` with `rep`. -/
 def replaceAt (pat rep : Str) (s : Str) : List Str :=
   (List.range s.length).filterMap

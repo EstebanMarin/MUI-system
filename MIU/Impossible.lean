@@ -47,6 +47,6 @@ theorem Derivable.invariant {s : Str} (h : Derivable s) : countI s % 3 ≠ 0 := 
 
 /-- **The MU puzzle has no solution.** -/
 theorem MU_not_derivable : ¬ Derivable [M, U] :=
-  fun h => h.invariant rfl
+  λh => h.invariant rfl
 
 end MIU
